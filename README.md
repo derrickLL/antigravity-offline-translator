@@ -1,15 +1,8 @@
-<p align="center">
-  <img src="./docs/images/offline-architecture.png" alt="Antigravity Offline Translator Architecture" width="100%" />
-</p>
+# Antigravity Offline Translator
 
-<h1 align="center">Antigravity Offline Translator</h1>
+> `Windows 10 / 11 (x64)` · `CTranslate2 int8` · `Windows JobObject (CPU ≤ 25%)` · `MIT License`
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square&logo=windows" alt="Windows 10/11" />
-  <img src="https://img.shields.io/badge/Engine-CTranslate2%20int8-4CC38A?style=flat-square" alt="CTranslate2 int8" />
-  <img src="https://img.shields.io/badge/Sandbox-Windows%20JobObject%20(%E2%89%A425%25%20CPU)-F5A623?style=flat-square" alt="Windows JobObject" />
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
-</p>
+![Antigravity Offline Translator 运行链路](./docs/images/offline-architecture.png)
 
 面向 **[antigravity-plus](https://github.com/derrickLL/antigravity-plus)** 的可选本地离线英译中神经机器翻译（NMT）扩展包，也可作为任何桌面 AI 工具的通用低开销本地离线翻译后端。
 
