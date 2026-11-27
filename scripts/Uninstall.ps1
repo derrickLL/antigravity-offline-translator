@@ -117,15 +117,15 @@ if (Test-Path -LiteralPath $resolvedInstall) {
     Write-Host "[跳过] 未检测到安装目录: $resolvedInstall" -ForegroundColor Yellow
 }
 
-$agyPlusRoot = if ($env:AGY_PLUS_ROOT -and (Test-Path -LiteralPath $env:AGY_PLUS_ROOT)) {
-    Resolve-CleanFullPath $env:AGY_PLUS_ROOT
-} else {
-    Join-Path $env:LOCALAPPDATA 'AntigravityPlus'
-}
-$agyPlusManagePs1 = Join-Path $agyPlusRoot 'scripts\Manage.ps1'
-$agyPlusConfigPath = Join-Path $agyPlusRoot 'config.json'
-if (Test-Path -LiteralPath $agyPlusConfigPath) {
-    try {
+try {
+    $agyPlusRoot = if ($env:AGY_PLUS_ROOT -and (Test-Path -LiteralPath $env:AGY_PLUS_ROOT -ErrorAction SilentlyContinue)) {
+        Resolve-CleanFullPath $env:AGY_PLUS_ROOT
+    } else {
+        Join-Path $env:LOCALAPPDATA 'AntigravityPlus'
+    }
+    $agyPlusManagePs1 = Join-Path $agyPlusRoot 'scripts\Manage.ps1'
+    $agyPlusConfigPath = Join-Path $agyPlusRoot 'config.json'
+    if (Test-Path -LiteralPath $agyPlusConfigPath -ErrorAction Stop) {
         $cfg = Get-Content -LiteralPath $agyPlusConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $cfgOffNorm = if ($cfg.translation -and $cfg.translation.offlineRoot) {
             (Resolve-CleanFullPath ([string]$cfg.translation.offlineRoot)).ToLowerInvariant()
@@ -133,7 +133,7 @@ if (Test-Path -LiteralPath $agyPlusConfigPath) {
         $targetNorm = $resolvedInstall.ToLowerInvariant()
         if ($cfgOffNorm -and ($cfgOffNorm -eq $targetNorm)) {
             $syncedViaManage = $false
-            if (Test-Path -LiteralPath $agyPlusManagePs1) {
+            if (Test-Path -LiteralPath $agyPlusManagePs1 -ErrorAction SilentlyContinue) {
                 $prevPsMod = $env:PSModulePath
                 try {
                     Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
@@ -153,5 +153,5 @@ if (Test-Path -LiteralPath $agyPlusConfigPath) {
             }
             Write-Host "[已清理] 已从 Antigravity Plus 配置中移除离线引擎路径并平滑回退模式。" -ForegroundColor Green
         }
-    } catch {}
-}
+    }
+} catch {}

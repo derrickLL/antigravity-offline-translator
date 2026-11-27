@@ -182,27 +182,27 @@ if ($LASTEXITCODE -ne 0) {
 
 # 4. Link with AntigravityPlus config if installed
 Write-Host '[4/5] 正在检查并自动关联 Antigravity Plus 主程序配置...' -ForegroundColor Yellow
-$agyPlusRoot = if ($env:AGY_PLUS_ROOT -and (Test-Path -LiteralPath $env:AGY_PLUS_ROOT)) {
-    Resolve-CleanFullPath $env:AGY_PLUS_ROOT
-} else {
-    Join-Path $env:LOCALAPPDATA 'AntigravityPlus'
-}
-$agyPlusManagePs1 = Join-Path $agyPlusRoot 'scripts\Manage.ps1'
-$agyPlusConfigPath = Join-Path $agyPlusRoot 'config.json'
-if (Test-Path -LiteralPath $agyPlusManagePs1) {
-    $prevPsMod = $env:PSModulePath
-    try {
-        Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $agyPlusManagePs1 -InstallRoot $agyPlusRoot 'set-offline-root' $resolvedInstall 2>$null | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "Manage.ps1 exit=$LASTEXITCODE" }
-        Write-Host "      已向 Antigravity Plus 注册并热同步离线引擎路径: $resolvedInstall" -ForegroundColor Green
-    } catch {
-        Write-Host "      提示：未能自动热同步，可稍后在 Antigravity Plus 面板中设置路径。" -ForegroundColor DarkYellow
-    } finally {
-        if ($null -ne $prevPsMod) { $env:PSModulePath = $prevPsMod }
+try {
+    $agyPlusRoot = if ($env:AGY_PLUS_ROOT -and (Test-Path -LiteralPath $env:AGY_PLUS_ROOT -ErrorAction SilentlyContinue)) {
+        Resolve-CleanFullPath $env:AGY_PLUS_ROOT
+    } else {
+        Join-Path $env:LOCALAPPDATA 'AntigravityPlus'
     }
-} elseif (Test-Path -LiteralPath $agyPlusConfigPath) {
-    try {
+    $agyPlusManagePs1 = Join-Path $agyPlusRoot 'scripts\Manage.ps1'
+    $agyPlusConfigPath = Join-Path $agyPlusRoot 'config.json'
+    if (Test-Path -LiteralPath $agyPlusManagePs1 -ErrorAction Stop) {
+        $prevPsMod = $env:PSModulePath
+        try {
+            Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $agyPlusManagePs1 -InstallRoot $agyPlusRoot 'set-offline-root' $resolvedInstall 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Manage.ps1 exit=$LASTEXITCODE" }
+            Write-Host "      已向 Antigravity Plus 注册并热同步离线引擎路径: $resolvedInstall" -ForegroundColor Green
+        } catch {
+            Write-Host "      提示：未能自动热同步，可稍后在 Antigravity Plus 面板中设置路径。" -ForegroundColor DarkYellow
+        } finally {
+            if ($null -ne $prevPsMod) { $env:PSModulePath = $prevPsMod }
+        }
+    } elseif (Test-Path -LiteralPath $agyPlusConfigPath -ErrorAction Stop) {
         $cfg = Get-Content -LiteralPath $agyPlusConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if (-not $cfg.translation) {
             $cfg | Add-Member -NotePropertyName 'translation' -NotePropertyValue ([PSCustomObject]@{ mode = 'hybrid'; offlineRoot = $resolvedInstall })
@@ -215,11 +215,11 @@ if (Test-Path -LiteralPath $agyPlusManagePs1) {
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         [System.IO.File]::WriteAllText($agyPlusConfigPath, ($cfg | ConvertTo-Json -Depth 8) + "`n", $utf8NoBom)
         Write-Host "      已自动注册离线引擎路径至: $agyPlusConfigPath" -ForegroundColor Green
-    } catch {
-        Write-Host "      提示：未能自动写入 $agyPlusConfigPath，可稍后在 Antigravity Plus 面板中设置路径。" -ForegroundColor DarkYellow
+    } else {
+        Write-Host '      未检测到已安装的 Antigravity Plus，稍后安装主程序时将自动识别本目录。' -ForegroundColor Gray
     }
-} else {
-    Write-Host '      未检测到已安装的 Antigravity Plus，稍后安装主程序时将自动识别本目录。' -ForegroundColor Gray
+} catch {
+    Write-Host "      提示：未能访问 Antigravity Plus 配置目录，可稍后在面板中设置路径。" -ForegroundColor DarkYellow
 }
 
 # 5. Smoke test
