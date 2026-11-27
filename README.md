@@ -1,4 +1,15 @@
-# Antigravity Offline Translator
+<p align="center">
+  <img src="./docs/images/offline-architecture.png" alt="Antigravity Offline Translator Architecture" width="100%" />
+</p>
+
+<h1 align="center">Antigravity Offline Translator</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square&logo=windows" alt="Windows 10/11" />
+  <img src="https://img.shields.io/badge/Engine-CTranslate2%20int8-4CC38A?style=flat-square" alt="CTranslate2 int8" />
+  <img src="https://img.shields.io/badge/Sandbox-Windows%20JobObject%20(%E2%89%A425%25%20CPU)-F5A623?style=flat-square" alt="Windows JobObject" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
+</p>
 
 面向 **[antigravity-plus](https://github.com/derrickLL/antigravity-plus)** 的可选本地离线英译中神经机器翻译（NMT）扩展包，也可作为任何桌面 AI 工具的通用低开销本地离线翻译后端。
 
@@ -8,27 +19,51 @@
 
 ---
 
-## 核心特性
+## 一、核心特性一览
 
-1. **零常驻内存与按需唤醒**：平时后台 **0 进程驻留、0 内存占用**；仅在在线接口全部不可用时按需拉起，空闲 3 分钟后自动销毁进程释放内存。
-2. **Windows JobObject 内核级资源硬限流（`ResourceHost.exe`）**：
-   - 使用 Windows 原生 JobObject 将离线推理子进程硬性限制在 **最高 25% CPU 占用**、`BelowNormal` 调度优先级与 **`max(5% 物理内存, 800MB)` 内存上限**内；
-   - 开启 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`，宿主退出时 100% 杜绝僵尸 `python.exe` 残留。
-3. **CTranslate2 `int8` 量化高速 CPU 推理与中文路径兼容**：基于 Argos Translate / OpenNMT `translate-en_zh-1_9`（约 70MB，严格校验官方 SHA-256），采用内存直读 `SentencePiece` 模型字节与兼容中文/非 ASCII 路径加载策略，自动保护 `[C0]` 代码/路径占位符与 `[P0]` 专业术语占位符，并内置中文标点间距精修。
-4. **安全原子重装与白名单卸载**：重复安装或模型更新时先在临时目录下载、验签并校验通过后再原子替换旧模型（断网或校验失败绝不破坏原有可用模型）；卸载严格校验 `deployment.json` 归属并仅删除本扩展包自建目录与文件，保留同目录内的其他用户文件。
-5. **自动关联 `antigravity-plus`**：一键安装完成后自动将引擎路径注册至 `%LOCALAPPDATA%\AntigravityPlus\config.json`（若后装 `antigravity-plus`，主程序也会自动识别默认安装路径 `%LOCALAPPDATA%\AntigravityOfflineTranslator`）。
+<table>
+  <thead>
+    <tr>
+      <th width="28%" align="left">核心机制</th>
+      <th width="20%" align="center">资源 / 安全指标</th>
+      <th width="52%" align="left">技术说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>按需唤醒与零常驻</strong></td>
+      <td align="center"><code>0 MB</code> 平时占用</td>
+      <td>仅在在线通道不可用或切至离线模式时拉起，空闲 3 分钟后自动销毁进程释放全部内存</td>
+    </tr>
+    <tr>
+      <td><strong>JobObject 内核硬限流</strong><br/><code>ResourceHost.exe</code></td>
+      <td align="center"><code>CPU ≤ 25%</code><br/><code>RAM ≤ max(5%, 800M)</code></td>
+      <td><code>BelowNormal</code> 调度优先级 + <code>KILL_ON_JOB_CLOSE</code> 杜绝僵尸进程；非阻塞 <code>stderr</code> 队列彻底防止未消费管道死锁</td>
+    </tr>
+    <tr>
+      <td><strong>CTranslate2 int8 推理</strong><br/><code>translation-worker.py</code></td>
+      <td align="center"><code>~70 MB</code> 模型包<br/><code>SHA-256</code> 验签</td>
+      <td>基于 Argos Translate <code>translate-en_zh-1_9</code>，内存直读 SentencePiece 字节兼容中文路径，完整保护 <code>[C0]</code> / <code>[P0]</code> 占位符</td>
+    </tr>
+    <tr>
+      <td><strong>安全原子重装与白名单卸载</strong></td>
+      <td align="center"><code>100%</code> 零误删</td>
+      <td>重装先在临时目录验签后再原子替换（断网不毁旧模型）；卸载校验 <code>deployment.json</code> 且仅清理白名单产物，保留同目录其他文件</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
-## 环境要求
+## 二、环境要求
 
 - **操作系统**：Windows 10 / Windows 11 (x64)
 - **Python**：已安装 Python 3.9 ~ 3.13 且加入系统 `PATH`（无需安装 Visual Studio，C# 资源宿主使用 Windows 系统自带 `.NET Framework csc.exe` 自动编译）
-- **首次安装网络**：首次运行安装脚本需联网拉取 `ctranslate2`、`sentencepiece` 与约 70MB 模型权重包（支持自动识别系统代理）；安装完成后运行阶段 100% 纯离线（`HF_HUB_OFFLINE=1`）。
+- **首次安装网络**：首次运行安装脚本需联网拉取 `ctranslate2`、`sentencepiece` 与约 70MB 模型权重包（支持自动识别系统 HTTP 代理并忽略不支持的 `socks=` 条目）；安装完成后运行阶段 100% 纯离线（`HF_HUB_OFFLINE=1`）。
 
 ---
 
-## 一键安装与卸载
+## 三、一键安装与卸载
 
 ### 一键安装
 双击仓库根目录的 **`Install.cmd`**，或在终端执行：
@@ -54,7 +89,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Uninstall.ps1 
 
 ---
 
-## 与 `antigravity-plus` 联动说明
+## 四、与 `antigravity-plus` 联动说明
 
 安装完成后会在目标目录生成 `deployment.json` 回执文件。`antigravity-plus` 在以下任一条件下会自动启用离线兜底：
 
@@ -70,14 +105,38 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Uninstall.ps1 
 }
 ```
 
-也可以在 Antigravity 界面内的 **Antigravity Plus 设置面板** 中随时将翻译模式切换为：
-- `hybrid`（推荐：在线高速优先 + 断网离线兜底）
-- `online`（仅使用在线通道）
-- `offline`（强制全程使用本地离线模型）
+也可以在 Antigravity 界面内的 **Antigravity Plus 设置面板**（`Ctrl + Shift + ,`）中随时将翻译模式切换为：
+
+<table>
+  <thead>
+    <tr>
+      <th width="22%" align="center">模式值</th>
+      <th width="24%" align="left">面板名称</th>
+      <th width="54%" align="left">调度行为</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><code>hybrid</code></td>
+      <td>混合加速（推荐）</td>
+      <td>在线多路通道高速优先，全线不可用或断网时自动唤醒本地离线模型兜底</td>
+    </tr>
+    <tr>
+      <td align="center"><code>online</code></td>
+      <td>仅在线</td>
+      <td>仅使用在线翻译通道，不触发本地离线子进程（独立在线缓存，不命中旧离线译文）</td>
+    </tr>
+    <tr>
+      <td align="center"><code>offline</code></td>
+      <td>仅离线</td>
+      <td>强制全程使用本地 CTranslate2 离线模型推理，完全不访问外部网络</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
-## 独立协议调用（供其他工具复用）
+## 五、独立协议调用（供其他工具复用）
 
 读取 `deployment.json` 后，按以下参数启动进程并通过标准输入输出（JSON Lines）通信：
 
